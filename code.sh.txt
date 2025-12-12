@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# simple, robust password strength checker
+
+set -u
+
+# read hidden (portable)
+echo -n "Enter password: "
+stty -echo
+IFS= read -r pass
+stty echo
+echo
+
+score=0
+
+# checks
+printf '%s\n' "$pass" | grep -q '[a-z]' && score=$((score+1))
+printf '%s\n' "$pass" | grep -q '[A-Z]' && score=$((score+1))
+printf '%s\n' "$pass" | grep -q '[0-9]' && score=$((score+1))
+printf '%s\n' "$pass" | grep -q '[^a-zA-Z0-9]' && score=$((score+1))
+[ "${#pass}" -ge 12 ] && score=$((score+1))
+
+# dictionary check (case-insensitive, fixed-string)
+if [ -f /usr/share/dict/words ] && printf '%s\n' "$pass" | grep -Fqi -f - /usr/share/dict/words; then
+    echo "⚠ password contains dictionary words"
+    score=$((score-2))
+fi
+
+# clamp score to non-negative
+if [ "$score" -lt 0 ]; then
+    score=0
+fi
+
+# final rating (note spaces after if/elif)
+if [ "$score" -le 1 ]; then
+    echo "Weak password ❌"
+elif [ "$score" -le 3 ]; then
+    echo "Medium password ⚠"
+else
+    echo "Strong password ✅"
+fi
